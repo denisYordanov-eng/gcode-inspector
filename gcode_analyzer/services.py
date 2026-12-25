@@ -1,0 +1,82 @@
+import math
+import re
+
+from django.db import transaction
+
+from gcode_analyzer.models import AnalysisResult, Program
+
+WORD = re.compile(r"([A-Z])\s*(-?\d+\.?\d*|-?\.\d+)")
+COMMAND_LETTERS = ("G", "M", "T")
+AXIS_LETTERS = ("X", "Y", "Z")
+
+
+def _clean(line: str):
+    """
+    Normalize and clean a line of text.
+    """
+
+    line = re.sub(r"\([^)]*\)", "", line)
+    return line.split(";")[0].strip().upper()
+
+
+def analyze(text: str):
+    pos = {"X": 0.0, "Y": 0.0, "Z": 0.0}
+    motion = None
+    commands = {}
+    lo, hi = {}, {}
+    length = 0.0
+
+    lines = text.splitlines()
+    for raw in lines:
+        line = _clean(raw)
+        if not line:
+            continue
+
+        target = dict(pos)
+        has_axis = False
+
+        for letter, number in WORD.findall(line):
+            number = float(number)
+            if letter in COMMAND_LETTERS:
+                code = f"{letter}{int(number)}"
+                commands[code] = commands.get(code, 0) + 1
+                if letter == "G" and int(number) in (0, 1, 2, 3):
+                    motion = int(number)
+            elif letter in AXIS_LETTERS:
+                target[letter] = number
+                has_axis = True
+        if has_axis:
+            if motion in (0, 1):
+                length += math.dist(pos.values(), target.values())
+                for axis, v in target.items():
+                    lo[axis] = min(lo.get(axis, v), v)
+                    hi[axis] = max(hi.get(axis, v), v)
+            pos = target
+
+    stock_size = {a.lower(): (lo[a], hi[a]) for a in AXIS_LETTERS if a in lo}
+    return {
+        "lines": len(lines),
+        "commands": commands,
+        "stock_size": stock_size,
+        "path_length": round(length, 3),
+    }
+
+
+def analyze_program(program: Program) -> None:
+    """
+    Analyze the given program
+    """
+
+    text = program.file.read().decode("utf-8", errors="replace")
+    data = analyze(text)
+
+    with transaction.atomic():
+        AnalysisResult.objects.update_or_create(
+            program=program,
+            defaults={
+                "line_counts": data["counts"],
+                "commands": data["commands"],
+                "stock_size": data["stock_size"],
+                "path_length": data["path_length"],
+            },
+        )
