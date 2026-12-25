@@ -3,7 +3,7 @@ import re
 
 from django.db import transaction
 
-from gcode_analyzer.models import Program, AnalysisResult
+from gcode_analyzer.models import AnalysisResult, Program
 
 WORD = re.compile(r"([A-Z])\s*(-?\d+\.?\d*|-?\.\d+)")
 COMMAND_LETTERS = ("G", "M", "T")
