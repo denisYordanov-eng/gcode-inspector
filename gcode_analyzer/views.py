@@ -2,9 +2,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
-from gcode_analyzer.models import Program, AnalysisResult
-from gcode_analyzer.serializers import ProgramSerializer, AnalysisResultSerializer
-from gcode_analyzer.services import analyze, analyze_program
+from gcode_analyzer.models import AnalysisResult, Program
+from gcode_analyzer.serializers import AnalysisResultSerializer, ProgramSerializer
+from gcode_analyzer.services import analyze_program
 from gcode_analyzer.utils import AnalysisPagination
 
 

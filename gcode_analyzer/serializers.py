@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from gcode_analyzer.models import Program, AnalysisResult
+from gcode_analyzer.models import AnalysisResult, Program
 
 
 class AnalysisResultSerializer(serializers.ModelSerializer):

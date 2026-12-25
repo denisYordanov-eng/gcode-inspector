@@ -5,8 +5,6 @@ from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from gcode_analyzer.serializers import ProgramSerializer
-
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class ProgramTest(APITestCase):

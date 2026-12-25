@@ -1,0 +1,8 @@
+extend-exclude = ["*/migrations/*"]
+
+[lint]
+select = ["E", "F", "I"]
+
+
+[lint.per-file-ignores]
+"*/settings.py" = ["E501"]
