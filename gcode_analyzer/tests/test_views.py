@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from gcode_analyzer.factories import AnalysisResultFactory, ProgramFactory
+from gcode_analyzer.models import Program
 
 
 class ProgramTest(APITestCase):
@@ -114,3 +115,15 @@ class ProgramTest(APITestCase):
         payload = {"name": "x"}
         res = self.client.put(f"/programs/{program.id}/", data=payload)
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_delete_program(self)-> None:
+        """
+        Test should delete existing program.
+        """
+
+        program = ProgramFactory.create()
+
+        res = self.client.delete(f"/programs/{program.id}/")
+        self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
+        count = Program.objects.all().count()
+        self.assertEqual(count, 0)

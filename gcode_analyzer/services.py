@@ -80,3 +80,21 @@ def analyze_program(program: Program) -> None:
                 "path_length": data["path_length"],
             },
         )
+def check_limits(stock_size:dict,limits:dict) ->list[str]:
+    """
+    Check the stock size and limits. If stock size is bigger than the machine size it
+    returns a warning.
+    """
+
+    warnings = []
+    for axis,limit in limits.items():
+        if axis not in stock_size:
+            continue
+        lo,hi = stock_size[axis]
+        span = hi - lo
+        if span > limit:
+            warnings.append(
+                f"{axis.upper()} span {span:g} exceeds machine travel {limit:g}"
+            )
+
+    return warnings
