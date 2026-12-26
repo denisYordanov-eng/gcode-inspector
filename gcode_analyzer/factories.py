@@ -1,0 +1,31 @@
+import factory
+from factory.django import DjangoModelFactory, FileField
+
+from gcode_analyzer.models import AnalysisResult, Program
+
+
+class ProgramFactory(DjangoModelFactory):
+    """
+    Factory for creating a Program object.
+    """
+
+    class Meta:
+        model = Program
+
+    name = factory.sequence(lambda n: f"Program{n}")
+    file = FileField(filename="square.gcode", data=b"G1 X3 Y4\n")
+
+
+class AnalysisResultFactory(DjangoModelFactory):
+    """
+    Factory for creating a AnalysisResult object.
+    """
+
+    class Meta:
+        model = AnalysisResult
+
+    program = factory.SubFactory(ProgramFactory)
+    lines_count = 1
+    commands = {"G1": 1}
+    stock_size = {"x": [0, 3], "y": [0, 4], "z": [0, 0]}
+    path_length = 5.0
