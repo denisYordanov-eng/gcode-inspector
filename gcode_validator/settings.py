@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
     "gcode_analyzer",
 ]
 
@@ -73,9 +74,6 @@ WSGI_APPLICATION = "gcode_validator.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-# Source - https://stackoverflow.com/a/5421511
-# Posted by Alireza Savand, modified by community. See post 'Timeline' for change history
-# Retrieved 2026-12-24, License - CC BY-SA 3.0
 
 DATABASES = {
     "default": {

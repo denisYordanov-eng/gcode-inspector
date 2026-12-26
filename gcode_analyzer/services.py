@@ -74,7 +74,7 @@ def analyze_program(program: Program) -> None:
         AnalysisResult.objects.update_or_create(
             program=program,
             defaults={
-                "line_counts": data["counts"],
+                "lines_count": data["lines"],
                 "commands": data["commands"],
                 "stock_size": data["stock_size"],
                 "path_length": data["path_length"],
