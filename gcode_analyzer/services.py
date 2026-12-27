@@ -54,6 +54,7 @@ def analyze(text: str):
             pos = target
 
     stock_size = {a.lower(): (lo[a], hi[a]) for a in AXIS_LETTERS if a in lo}
+
     return {
         "lines": len(lines),
         "commands": commands,
@@ -80,17 +81,19 @@ def analyze_program(program: Program) -> None:
                 "path_length": data["path_length"],
             },
         )
-def check_limits(stock_size:dict,limits:dict) ->list[str]:
+
+
+def check_limits(stock_size: dict, limits: dict) -> list[str]:
     """
     Check the stock size and limits. If stock size is bigger than the machine size it
     returns a warning.
     """
 
     warnings = []
-    for axis,limit in limits.items():
+    for axis, limit in limits.items():
         if axis not in stock_size:
             continue
-        lo,hi = stock_size[axis]
+        lo, hi = stock_size[axis]
         span = hi - lo
         if span > limit:
             warnings.append(
@@ -98,3 +101,15 @@ def check_limits(stock_size:dict,limits:dict) ->list[str]:
             )
 
     return warnings
+
+
+def machine_limits(machine) -> dict[str, float]:
+    """
+    Returns the machine size and limits.
+    """
+
+    return {
+        "x": float(machine.x_axis),
+        "y": float(machine.y_axis),
+        "z": float(machine.z_axis),
+    }
