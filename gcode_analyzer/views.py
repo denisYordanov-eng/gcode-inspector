@@ -3,8 +3,12 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
-from gcode_analyzer.models import AnalysisResult, Program
-from gcode_analyzer.serializers import AnalysisResultSerializer, ProgramSerializer
+from gcode_analyzer.models import AnalysisResult, MachineSize, Program
+from gcode_analyzer.serializers import (
+    AnalysisResultSerializer,
+    MachineSerializer,
+    ProgramSerializer,
+)
 from gcode_analyzer.services import analyze_program
 from gcode_analyzer.utils import AnalysisPagination
 
@@ -14,7 +18,8 @@ class ProgramViewSet(ModelViewSet):
     ProgramViewSet class.
     """
 
-    queryset = Program.objects.select_related("analysis").order_by("-uploaded_at")
+    queryset = (Program.objects.select_related("analysis","machine")
+                .order_by("-uploaded_at"))
     serializer_class = ProgramSerializer
 
     def perform_create(self, serializer):
@@ -44,6 +49,13 @@ class AnalyzerViewSet(ReadOnlyModelViewSet):
     AnalyzerViewSet class.
     """
 
-    queryset = AnalysisResult.objects.select_related("program")
+    queryset = AnalysisResult.objects.select_related("program__machine")
     serializer_class = AnalysisResultSerializer
     pagination_class = AnalysisPagination
+
+class MachineViewSet(ModelViewSet):
+    """
+    MachineViewSet class.
+    """
+    queryset = MachineSize.objects.all()
+    serializer_class = MachineSerializer
