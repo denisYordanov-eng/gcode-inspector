@@ -44,15 +44,6 @@ docker compose run --rm web python manage.py test
 | GET | `/programs/{id}/analysis/` | Analysis only |
 | POST | `/machines/` | Create a machine (`name`, `x_axis`, `y_axis`, `z_axis`) |
 
-Example:
-
-```bash
-curl -X POST http://localhost:8000/programs/ \
-  -F "name=square" -F "file=@examples/square.gcode"
-```
-
-<paste a short JSON response here>
-
 ## Design notes
 
 - `analyze()` is a pure function with no Django imports, so it is easy to test.
