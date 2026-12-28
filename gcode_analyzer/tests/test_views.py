@@ -7,9 +7,10 @@ from rest_framework.test import APITestCase
 
 from gcode_analyzer.factories import (
     AnalysisResultFactory,
+    MachineSizeFactory,
     ProgramFactory,
 )
-from gcode_analyzer.models import Program
+from gcode_analyzer.models import MachineSize, Program
 
 
 class ProgramTest(APITestCase):
@@ -154,3 +155,50 @@ class MachineTests(APITestCase):
         self.assertEqual(data["x_axis"], payload["x_axis"])
         self.assertEqual(data["y_axis"], payload["y_axis"])
         self.assertEqual(data["z_axis"], payload["z_axis"])
+
+    def test_patch_machine(self) -> None:
+        """
+        Test partial update using patch method.
+        """
+
+        machine = MachineSizeFactory.create()
+        payload = {
+            "name": "test name machine",
+        }
+        res = self.client.patch(f"/machines/{machine.id}/", data=payload)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        data = res.json()
+        self.assertEqual(data["name"], payload["name"])
+
+    def test_put_machine(self) -> None:
+        """
+        Test update machine using put method.
+        """
+
+        machine = MachineSizeFactory.create()
+        payload = {
+            "name": "test new name machine",
+            "x_axis": 400.00,
+            "y_axis": 300.00,
+            "z_axis": 250.00,
+        }
+
+        res = self.client.put(f"/machines/{machine.id}/", data=payload)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        data = res.json()
+        self.assertEqual(data["name"], payload["name"])
+        self.assertEqual(data["x_axis"], payload["x_axis"])
+        self.assertEqual(data["y_axis"], payload["y_axis"])
+
+    def test_delete_machine(self) -> None:
+        """
+        Test deleting machine.
+        """
+
+        machine = MachineSizeFactory.create()
+        count_before = MachineSize.objects.all().count()
+        self.assertEqual(count_before, 1)
+
+        self.client.delete(f"/machines/{machine.id}/")
+        count_after = MachineSize.objects.all().count()
+        self.assertEqual(count_after, 0)

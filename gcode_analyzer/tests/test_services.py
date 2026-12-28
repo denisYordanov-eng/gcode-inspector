@@ -1,6 +1,7 @@
-
 from django.test import SimpleTestCase
 
+from gcode_analyzer import services
+from gcode_analyzer.factories import MachineSizeFactory
 from gcode_analyzer.services import analyze, check_limits
 
 
@@ -61,10 +62,9 @@ class TestMachineSizes(SimpleTestCase):
         machine_size = {"x": 300, "y": 300, "z": 100}
 
         outcome = check_limits(stock_size, machine_size)
-        self.assertIn("X",outcome[0])
+        self.assertIn("X", outcome[0])
 
-
-    def test_method_uses_span_not_max(self):
+    def test_method_uses_span_not_max(self) -> None:
         """
         From -50 to 250 = 300 => it fits in the machine size.
         """
@@ -74,3 +74,14 @@ class TestMachineSizes(SimpleTestCase):
 
         res = check_limits(stock_size, machine_size)
         self.assertEqual(res, [])
+
+    def test_machine_limits(self) -> None:
+        """
+        Test machine size limits method.
+        """
+
+        machine = MachineSizeFactory.build()
+
+        res = services.machine_limits(machine)
+
+        self.assertEqual(res, {"x": 350.00, "y": 250.00, "z": 200.00})
