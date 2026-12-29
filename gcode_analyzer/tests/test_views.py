@@ -12,6 +12,8 @@ from gcode_analyzer.factories import (
 )
 from gcode_analyzer.models import MachineSize, Program
 
+from django.contrib.auth.models import User
+
 
 class ProgramTest(APITestCase):
     """
@@ -22,6 +24,9 @@ class ProgramTest(APITestCase):
     SQUARE_GCODE = b"G90\nG0 X0 Y0 Z5\nG1 Z-1 F100\nG1 X10 Y0\nG1 X10 Y10\nM30\n"
 
     def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("test", password="test123")
+        self.client.force_authenticate(user=self.user)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         media = override_settings(MEDIA_ROOT=tmp.name)
@@ -134,9 +139,22 @@ class ProgramTest(APITestCase):
 
 
 class MachineTests(APITestCase):
+    """
+    Test machines.
+    """
+
     URL_FOR_LIST_POST_MACHINE = "/machines/"
 
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("testUser", password="test123")
+        self.client.force_authenticate(user=self.user)
+
     def test_create_machine(self) -> None:
+        """
+        Test creating machine.
+        """
+
         payload = {
             "name": "test machine",
             "x_axis": 350.00,
@@ -183,7 +201,7 @@ class MachineTests(APITestCase):
             "z_axis": 250.00,
         }
 
-        res = self.client.put(f"/machines/{machine.id}/", data=payload)
+        res = self.client.put(f"{self.URL_FOR_LIST_POST_MACHINE}{machine.id}/", data=payload)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         data = res.json()
         self.assertEqual(data["name"], payload["name"])
@@ -199,6 +217,105 @@ class MachineTests(APITestCase):
         count_before = MachineSize.objects.all().count()
         self.assertEqual(count_before, 1)
 
-        self.client.delete(f"/machines/{machine.id}/")
+        res = self.client.delete(f"{self.URL_FOR_LIST_POST_MACHINE}{machine.id}/")
         count_after = MachineSize.objects.all().count()
+        self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(count_after, 0)
+
+
+class AuthTests(APITestCase):
+    """
+    Test authentication.
+    """
+
+    API_TOKEN_URL = "/api/token/"
+    API_TOKEN_REFRESH_URL = "/api/token/refresh/"
+
+    def test_endpoints_require_authentication(self) -> None:
+        """
+        Test endpoint requires authentication.
+        """
+
+        cases = [
+            ("get", ProgramTest.URL_FOR_POST_LIST_PROGRAMS),
+            ("post", ProgramTest.URL_FOR_POST_LIST_PROGRAMS),
+            ("get", f"{ProgramTest.URL_FOR_POST_LIST_PROGRAMS}1/"),
+            ("put", f"{ProgramTest.URL_FOR_POST_LIST_PROGRAMS}1/"),
+            ("patch", f"{ProgramTest.URL_FOR_POST_LIST_PROGRAMS}1/"),
+            ("delete", f"{ProgramTest.URL_FOR_POST_LIST_PROGRAMS}1/"),
+            ("get", f"{ProgramTest.URL_FOR_POST_LIST_PROGRAMS}1/analysis/"),
+            ("get", f"{MachineTests.URL_FOR_LIST_POST_MACHINE}"),
+            ("post", f"{MachineTests.URL_FOR_LIST_POST_MACHINE}"),
+            ("delete", f"{MachineTests.URL_FOR_LIST_POST_MACHINE}1/"),
+        ]
+        for method, url in cases:
+            with self.subTest(method=method, url=url):
+                res = getattr(self.client, method)(url)
+                self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_token_valid_credentials(self) -> None:
+        """
+        Test valid credentials.
+        """
+
+        User.objects.create_user("test", password="password123")
+        payload = {
+            "username": "test",
+            "password": "password123",
+        }
+        res = self.client.post(self.API_TOKEN_URL, payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("access", res.json())
+        self.assertIn("refresh", res.json())
+
+    def test_token_wrong_password(self) -> None:
+        """
+        Test token with wrong password.
+        """
+
+        User.objects.create_user("test", password="test123")
+        payload = {
+            "username": "test",
+            "password": "password123",
+        }
+        res = self.client.post(self.API_TOKEN_URL, payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_access_with_token(self) -> None:
+        """
+        Test access with token.
+        """
+
+        User.objects.create_user("test", password="test123")
+        payload = {
+            "username": "test",
+            "password": "test123",
+        }
+        token = self.client.post(self.API_TOKEN_URL, payload, format="json").json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        res = self.client.get(ProgramTest.URL_FOR_POST_LIST_PROGRAMS)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+    def test_invalid_token_rejected(self) -> None:
+        """
+        Test invalid token rejected access.
+        """
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer not-a-real-token")
+        res = self.client.get(ProgramTest.URL_FOR_POST_LIST_PROGRAMS)
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_token_returns_new_access(self) -> None:
+        """
+        Test refresh token returns a new access.
+        """
+
+        User.objects.create_user("test", password="test123")
+        payload = {
+            "username": "test",
+            "password": "test123",
+        }
+        refresh = self.client.post(self.API_TOKEN_URL, data=payload, format="json").json()["refresh"]
+        res = self.client.post(self.API_TOKEN_REFRESH_URL, data={"refresh": refresh}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("access", res.json())
