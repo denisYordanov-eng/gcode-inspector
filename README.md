@@ -60,5 +60,4 @@ docker compose run --rm web python manage.py test
 
 ## Next
 
-- Authentication
 - Angular frontend: upload form and toolpath preview
