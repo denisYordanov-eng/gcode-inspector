@@ -1,5 +1,6 @@
 import tempfile
 
+from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from rest_framework import status
@@ -11,8 +12,6 @@ from gcode_analyzer.factories import (
     ProgramFactory,
 )
 from gcode_analyzer.models import MachineSize, Program
-
-from django.contrib.auth.models import User
 
 
 class ProgramTest(APITestCase):
@@ -201,7 +200,8 @@ class MachineTests(APITestCase):
             "z_axis": 250.00,
         }
 
-        res = self.client.put(f"{self.URL_FOR_LIST_POST_MACHINE}{machine.id}/", data=payload)
+        res = self.client.put(
+            f"{self.URL_FOR_LIST_POST_MACHINE}{machine.id}/", data=payload)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         data = res.json()
         self.assertEqual(data["name"], payload["name"])
@@ -291,7 +291,8 @@ class AuthTests(APITestCase):
             "username": "test",
             "password": "test123",
         }
-        token = self.client.post(self.API_TOKEN_URL, payload, format="json").json()["access"]
+        token = self.client.post(
+            self.API_TOKEN_URL, payload, format="json").json()["access"]
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
         res = self.client.get(ProgramTest.URL_FOR_POST_LIST_PROGRAMS)
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -301,7 +302,7 @@ class AuthTests(APITestCase):
         Test invalid token rejected access.
         """
 
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer not-a-real-token")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer not-a-real-token")
         res = self.client.get(ProgramTest.URL_FOR_POST_LIST_PROGRAMS)
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
 
@@ -315,7 +316,9 @@ class AuthTests(APITestCase):
             "username": "test",
             "password": "test123",
         }
-        refresh = self.client.post(self.API_TOKEN_URL, data=payload, format="json").json()["refresh"]
-        res = self.client.post(self.API_TOKEN_REFRESH_URL, data={"refresh": refresh}, format="json")
+        refresh = self.client.post(
+            self.API_TOKEN_URL, data=payload, format="json").json()["refresh"]
+        res = self.client.post(self.API_TOKEN_REFRESH_URL,
+                               data={"refresh": refresh}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIn("access", res.json())
