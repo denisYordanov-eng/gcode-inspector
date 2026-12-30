@@ -59,12 +59,27 @@ class ProgramTest(APITestCase):
         self.assertEqual(data["analysis"]["lines_count"], 6)
         self.assertAlmostEqual(data["analysis"]["path_length"], 31.0)
 
+    def test_the_owner_cannot_be_set_by_other(self) -> None:
+        """
+        Test that a client can't choose the owner of a program:
+        the extra owner field is ignored,and the program belongs to the logged-in
+        user.
+        """
+
+        other = User.objects.create_user(username="other", password="test123")
+        self.program["owner"] = other.id
+
+        res = self.client.post(self.URL_FOR_POST_LIST_PROGRAMS, data=self.program)
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Program.objects.get(pk=res.json()["id"]).owner, self.user)
+
     def test_list_programs(self) -> None:
         """
         Test GET programs list
         """
 
-        ProgramFactory.create_batch(2)
+        ProgramFactory.create_batch(2, owner=self.user)
 
         result = self.client.get(self.URL_FOR_POST_LIST_PROGRAMS)
 
@@ -77,7 +92,7 @@ class ProgramTest(APITestCase):
         Test PATCH program.
         """
 
-        program = ProgramFactory(file__data=self.SQUARE_GCODE)
+        program = ProgramFactory(owner=self.user, file__data=self.SQUARE_GCODE)
         AnalysisResultFactory(program=program, path_length=31.0)
         old_file_name = program.file.name
 
@@ -99,7 +114,7 @@ class ProgramTest(APITestCase):
         Test should put name and file successfully.
         """
 
-        program = ProgramFactory.create()
+        program = ProgramFactory.create(owner=self.user)
         payload = {
             "name": "triangle test",
             "file": SimpleUploadedFile("triangle.gcode", b"G1 X3 Y4\n"),
@@ -119,7 +134,7 @@ class ProgramTest(APITestCase):
         Test should fail putting only name into existing program.
         """
 
-        program = ProgramFactory.create()
+        program = ProgramFactory.create(owner=self.user)
         payload = {"name": "x"}
         res = self.client.put(f"/programs/{program.id}/", data=payload)
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
@@ -129,7 +144,7 @@ class ProgramTest(APITestCase):
         Test should delete existing program.
         """
 
-        program = ProgramFactory.create()
+        program = ProgramFactory.create(owner=self.user)
 
         res = self.client.delete(f"/programs/{program.id}/")
         self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
@@ -146,7 +161,11 @@ class MachineTests(APITestCase):
 
     def setUp(self):
         super().setUp()
-        self.user = User.objects.create_user("testUser", password="test123")
+        self.user = User.objects.create_user(
+            "test_boss",
+            password="test123",
+            is_staff=True
+        )
         self.client.force_authenticate(user=self.user)
 
     def test_create_machine(self) -> None:
@@ -231,6 +250,9 @@ class AuthTests(APITestCase):
     API_TOKEN_URL = "/api/token/"
     API_TOKEN_REFRESH_URL = "/api/token/refresh/"
 
+    def setUp(self) -> None:
+        super().setUp()
+
     def test_endpoints_require_authentication(self) -> None:
         """
         Test endpoint requires authentication.
@@ -257,7 +279,6 @@ class AuthTests(APITestCase):
         """
         Test valid credentials.
         """
-
         User.objects.create_user("test", password="password123")
         payload = {
             "username": "test",
@@ -322,3 +343,38 @@ class AuthTests(APITestCase):
                                data={"refresh": refresh}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIn("access", res.json())
+
+
+class MachinePermissionTests(APITestCase):
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.user = User.objects.create_user("test", password="test123")
+        self.client.force_authenticate(user=self.user)
+
+    def test_regular_user_cannot_create_machine(self) -> None:
+        """
+        Normal user cannot create machine.
+        """
+
+        payload = {
+            "name": "test_machine",
+            "x_axis": 250,
+            "y_axis": 250,
+            "z_axis": 250,
+        }
+        res = self.client.post(
+            MachineTests.URL_FOR_LIST_POST_MACHINE,
+            payload,
+            format="json"
+        )
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_regular_user_could_see_machines(self) -> None:
+        """
+        Regular user can see machines.
+        """
+
+        MachineSizeFactory.create()
+        res = self.client.get(MachineTests.URL_FOR_LIST_POST_MACHINE)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
