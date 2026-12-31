@@ -56,7 +56,7 @@ docker compose run --rm web python manage.py test
 - G91 (relative mode) is not handled
 - Commands are counted only when written explicitly; modal moves such as a
   bare `X10` count as movement but not in the command totals
-- No time estimate, no authentication
+- No time estimate
 
 ## Next
 
