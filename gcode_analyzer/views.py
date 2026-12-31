@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
 from gcode_analyzer.models import AnalysisResult, MachineSize, Program
+from gcode_analyzer.permissions import IsStaffOrReadOnly
 from gcode_analyzer.serializers import (
     AnalysisResultSerializer,
     MachineSerializer,
@@ -18,16 +19,21 @@ class ProgramViewSet(ModelViewSet):
     ProgramViewSet class.
     """
 
-    queryset = (Program.objects.select_related("analysis","machine")
-                .order_by("-uploaded_at"))
+    queryset = (Program.objects.select_related("analysis", "machine").order_by(
+        "-uploaded_at")
+    )
+
     serializer_class = ProgramSerializer
 
+    def get_queryset(self):
+        return super().get_queryset().filter(owner=self.request.user)
+
     def perform_create(self, serializer):
-        program = serializer.save()
+        program = serializer.save(owner=self.request.user)
         analyze_program(program)
 
     def perform_update(self, serializer):
-        program = serializer.save()
+        program = serializer.save(owner=self.request.user)
         if "file" in serializer.validated_data:
             analyze_program(program)
             serializer.instance = Program.objects.select_related("analysis").get(
@@ -53,9 +59,12 @@ class AnalyzerViewSet(ReadOnlyModelViewSet):
     serializer_class = AnalysisResultSerializer
     pagination_class = AnalysisPagination
 
+
 class MachineViewSet(ModelViewSet):
     """
     MachineViewSet class.
     """
+
     queryset = MachineSize.objects.all()
     serializer_class = MachineSerializer
+    permission_classes = [IsStaffOrReadOnly]

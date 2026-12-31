@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 from gcode_analyzer.utils import validate_positive_value
@@ -5,8 +6,9 @@ from gcode_analyzer.utils import validate_positive_value
 
 class MachineSize(models.Model):
     """
-    Machine size
+    Machine size.
     """
+
     name = models.CharField(max_length=100)
     x_axis = models.DecimalField(
         max_digits=5,
@@ -26,9 +28,14 @@ class MachineSize(models.Model):
 
 class Program(models.Model):
     """
-    Program
+    Program.
     """
-
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="programs",
+        null=True,
+    )
     name = models.CharField(max_length=200)
     file = models.FileField(upload_to="gcode/")
     uploaded_at = models.DateTimeField(auto_now_add=True)
@@ -43,7 +50,7 @@ class Program(models.Model):
 
 class AnalysisResult(models.Model):
     """
-    Analysis result
+    Analysis result.
     """
 
     program = models.OneToOneField(
