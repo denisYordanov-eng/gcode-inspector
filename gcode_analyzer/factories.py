@@ -7,11 +7,19 @@ from gcode_analyzer.models import AnalysisResult, MachineSize, Program
 
 
 class UserFactory(DjangoModelFactory):
+    """
+    Factory for creating a User object.
+    """
+
     class Meta:
         model = User
 
     username = factory.Sequence(lambda n: f"user{n}")
-    password = "test123"
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        password = kwargs.pop("password", "test123")
+        return model_class.objects.create_user(*args, password=password, **kwargs)
 
 
 class ProgramFactory(DjangoModelFactory):
