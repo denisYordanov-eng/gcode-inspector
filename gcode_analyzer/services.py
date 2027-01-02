@@ -19,6 +19,31 @@ def _clean(line: str):
     return line.split(";")[0].strip().upper()
 
 
+def _arc(start, end, offset, clockwise):
+    cx, cy = start[0] + offset[0], start[1] + offset[1]
+    radius = math.hypot(start[0] - cx, start[1] - cy)
+    a0 = math.atan2(start[1] - cy, start[0] - cx)
+    a1 = math.atan2(end[1] - cy, end[0] - cx)
+    sweep = (a0 - a1) if clockwise else (a1 - a0)
+    if sweep <= 0:
+        sweep += 2 * math.pi
+    return (cx, cy), radius, a0, sweep
+
+
+def _arc_extreme(center, radius, a0, sweep, clockwise):
+    """
+    Points of the arc in 0, 90, 180, 270 if they are in the arc
+    """
+
+    points = []
+    for k in range(4):
+        angle = k * math.pi / 2
+        d = (a0 - angle) % (2 * math.pi) if clockwise else (angle - a0) % (2 * math.pi)
+        if d < sweep:
+            points.append((center[0] + radius * math.cos(angle),
+                           center[1] + radius * math.sin(angle)))
+
+
 def analyze(text: str):
     pos = {"X": 0.0, "Y": 0.0, "Z": 0.0}
     motion = None
@@ -35,6 +60,7 @@ def analyze(text: str):
         target = dict(pos)
         has_axis = False
 
+        offsets = {}
         for letter, number in WORD.findall(line):
             number = float(number)
             if letter in COMMAND_LETTERS:
@@ -45,13 +71,25 @@ def analyze(text: str):
             elif letter in AXIS_LETTERS:
                 target[letter] = number
                 has_axis = True
-        if has_axis:
+            elif letter in ("I", "J", "K", "R"):
+                offsets[letter] = number
+        is_arc = motion in (2,3) and ("I" in offsets or "J" in offsets)
+
+        if has_axis or is_arc:
             if motion in (0, 1):
                 length += math.dist(pos.values(), target.values())
+            elif is_arc:
+                start = (pos["X"],pos["Y"])
+                end = (target["X"],target["Y"])
+                offset = (offsets.get("I",0.0),offsets.get("J",0.0))
+                _, radius,_, sweep= _arc(start,end,offset,clockwise=(motion == 2))
+                dz = target["Z"] - pos["Z"]
+                length += math.hypot(radius * sweep, dz)
+            if motion in (0,1) or is_arc:
                 for axis, v in target.items():
-                    lo[axis] = min(lo.get(axis, v), v)
-                    hi[axis] = max(hi.get(axis, v), v)
-            pos = target
+                    lo[axis]= min(lo.get(axis, v),v)
+                    hi[axis]= max(hi.get(axis, v),v)
+            pos=target
 
     stock_size = {a.lower(): (lo[a], hi[a]) for a in AXIS_LETTERS if a in lo}
 

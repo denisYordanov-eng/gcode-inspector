@@ -1,3 +1,5 @@
+import math
+
 from django.test import SimpleTestCase
 
 from gcode_analyzer import services
@@ -38,6 +40,18 @@ class TestServices(SimpleTestCase):
 
         result = analyze("G1 X3 Y4\n")
         self.assertAlmostEqual(result["path_length"], 5.0)
+
+    def test_arc_quater_circle_g3(self) -> None:
+        result = analyze("G0 X10 Y0\nG3 X0 Y10 I-10 J0\n")
+        self.assertAlmostEqual(result["path_length"], 10 + 5 * math.pi, places=2)
+
+    def test_arc_quater_circle_g2(self) -> None:
+        result = analyze("G0 X0 Y10\nG2 X10 Y0 I0 J-10\n")
+        self.assertAlmostEqual(result["path_length"], 10 + 5 * math.pi, places=2)
+
+    def test_arc_full_circle(self) -> None:
+        result = analyze("G0 X10 Y0\nG2 I-10 J0\n")
+        self.assertAlmostEqual(result["path_length"], 10 + 20 * math.pi, places=2)
 
 
 class TestMachineSizes(SimpleTestCase):
