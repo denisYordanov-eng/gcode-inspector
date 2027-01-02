@@ -151,6 +151,45 @@ class ProgramTest(APITestCase):
         count = Program.objects.all().count()
         self.assertEqual(count, 0)
 
+    def test_filter_program_by_name(self) -> None:
+        """
+        Test filtering program by name.
+        """
+
+        first_program = ProgramFactory.create(
+            name="test_first_program",
+            owner=self.user
+        )
+        second_program = ProgramFactory.create(
+            name="test_second_program",
+            owner=self.user
+        )
+
+        res = self.client.get(
+            f"{self.URL_FOR_POST_LIST_PROGRAMS}?name=test_first_program"
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        res_json = res.json()
+        results = res_json["results"] if isinstance(res_json, dict) else res_json
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["name"], first_program.name)
+        self.assertNotIn(second_program.id, [p["id"] for p in results])
+
+    def test_filter_does_not_leaks_other_programs(self) -> None:
+        """
+        Test that other user cannot filter by other programs that are not the
+        user's work.
+        """
+
+        other = User.objects.create_user("other user", password="test123")
+        ProgramFactory.create(name="other_program", owner=other)
+
+        res = self.client.get(f"{self.URL_FOR_POST_LIST_PROGRAMS}?name=other_program")
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.json(), [])
+
 
 class MachineTests(APITestCase):
     """
@@ -240,6 +279,24 @@ class MachineTests(APITestCase):
         count_after = MachineSize.objects.all().count()
         self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(count_after, 0)
+
+    def test_filtering_by_machine(self) -> None:
+        """
+        Test filtering by machine.
+        """
+
+        machine_one = MachineSizeFactory.create(name="test_machine_one")
+        machine_two = MachineSizeFactory.create()
+
+        res = self.client.get(
+            f"{self.URL_FOR_LIST_POST_MACHINE}?name=test_machine_one"
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        res_json = res.json()
+        results = res_json["results"] if isinstance(res_json, dict) else res_json
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["name"], machine_one.name)
+        self.assertNotIn(machine_two.id, [m["id"] for m in results])
 
 
 class AuthTests(APITestCase):
