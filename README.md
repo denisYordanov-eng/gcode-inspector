@@ -43,6 +43,8 @@ docker compose run --rm web python manage.py test
 | GET | `/programs/{id}/` | Program with its analysis |
 | GET | `/programs/{id}/analysis/` | Analysis only |
 | POST | `/machines/` | Create a machine (`name`, `x_axis`, `y_axis`, `z_axis`) |
+| GET | `/programs/?name=<wanted name>` | Filters programs by name | 
+| GET | `/machines/?name=<wanted name>` | Filters machines by name |
 
 ## Design notes
 
@@ -52,7 +54,6 @@ docker compose run --rm web python manage.py test
 
 ## Known limitations
 
-- G2/G3 arcs are not included in the toolpath length
 - G91 (relative mode) is not handled
 - Commands are counted only when written explicitly; modal moves such as a
   bare `X10` count as movement but not in the command totals
