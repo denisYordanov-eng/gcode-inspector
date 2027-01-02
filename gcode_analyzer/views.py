@@ -1,8 +1,10 @@
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
+from gcode_analyzer.filters import MachineFilter, ProgramFilter
 from gcode_analyzer.models import AnalysisResult, MachineSize, Program
 from gcode_analyzer.permissions import IsStaffOrReadOnly
 from gcode_analyzer.serializers import (
@@ -24,6 +26,8 @@ class ProgramViewSet(ModelViewSet):
     )
 
     serializer_class = ProgramSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = ProgramFilter
 
     def get_queryset(self):
         return super().get_queryset().filter(owner=self.request.user)
@@ -68,3 +72,6 @@ class MachineViewSet(ModelViewSet):
     queryset = MachineSize.objects.all()
     serializer_class = MachineSerializer
     permission_classes = [IsStaffOrReadOnly]
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = MachineFilter
+

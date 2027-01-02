@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "gcode_analyzer",
+    "django_filters",
 ]
 
 MIDDLEWARE = [

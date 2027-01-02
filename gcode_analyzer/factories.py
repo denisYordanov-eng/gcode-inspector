@@ -1,7 +1,17 @@
 import factory
+from django.contrib.auth.models import User
+from factory import SubFactory
 from factory.django import DjangoModelFactory, FileField
 
 from gcode_analyzer.models import AnalysisResult, MachineSize, Program
+
+
+class UserFactory(DjangoModelFactory):
+    class Meta:
+        model = User
+
+    username = factory.Sequence(lambda n: f"user{n}")
+    password = "test123"
 
 
 class ProgramFactory(DjangoModelFactory):
@@ -14,6 +24,7 @@ class ProgramFactory(DjangoModelFactory):
 
     name = factory.sequence(lambda n: f"Program{n}")
     file = FileField(filename="square.gcode", data=b"G1 X3 Y4\n")
+    owner = SubFactory(UserFactory)
 
 
 class AnalysisResultFactory(DjangoModelFactory):
@@ -30,6 +41,7 @@ class AnalysisResultFactory(DjangoModelFactory):
     stock_size = {"x": [0, 3], "y": [0, 4], "z": [0, 0]}
     path_length = 5.0
 
+
 class MachineSizeFactory(DjangoModelFactory):
     """
     Factory for creating a Machine Size object.
@@ -38,7 +50,7 @@ class MachineSizeFactory(DjangoModelFactory):
     class Meta:
         model = MachineSize
 
-    name= "Test machine name"
+    name = "Test machine name"
     x_axis = 350.0
     y_axis = 250.0
     z_axis = 200.0
